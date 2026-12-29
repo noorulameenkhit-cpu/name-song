@@ -3,72 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Name Song</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
-      box-sizing: border-box; background: #0b0b14; color: #eee; font-family: system-ui, sans-serif; }
-    main { width: 100%; max-width: 420px; text-align: center; }
-    input, button, a { font: inherit; padding: 10px 14px; border-radius: 8px; border: 0;
-      margin: 4px; background: #26263a; color: #eee; text-decoration: none; display: inline-block; }
-    button { cursor: pointer; }
-    #art svg { width: 100%; height: auto; border-radius: 16px; margin: 12px 0; }
-    circle { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
-    circle.on { transform: scale(1.6); }
-  </style>
+  <title>Name Song | Your name as sound and art</title>
+  <meta name="description" content="Every name has its own picture and melody.">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>Name Song</h1>
-    <p>Every name has its own picture and melody.</p>
-    <input id="name" maxlength="24" placeholder="Type a name" aria-label="Name">
+    <header>
+      <p class="tag">Generative audio + art</p>
+      <h1>Name Song</h1>
+      <p class="sub">Every name has its own picture and melody.</p>
+    </header>
+    <input id="name" maxlength="24" placeholder="Type a name" aria-label="Name" autocomplete="off">
     <div id="art"></div>
-    <button id="play">Play</button>
-    <button id="share">Copy link</button>
-    <a id="open" target="_blank">Open image</a>
+    <canvas id="wave" width="800" height="120" aria-hidden="true"></canvas>
+    <div class="controls">
+      <label>Sound
+        <select id="voice">
+          <option value="triangle">Soft</option>
+          <option value="sine">Pure</option>
+          <option value="square">Retro</option>
+          <option value="sawtooth">Synth</option>
+        </select>
+      </label>
+      <label>Speed <input id="speed" type="range" min="0.12" max="0.5" step="0.02" value="0.34"></label>
+    </div>
+    <button id="play" class="primary">▶ Play</button>
+    <div class="row">
+      <button id="share">Copy link</button>
+      <button id="save">Save PNG</button>
+      <a id="open" target="_blank" rel="noopener">Open SVG</a>
+    </div>
   </main>
-  <script type="module">
-    import { art, notes, clean } from './sign.js';
-    const $ = (id) => document.getElementById(id);
-    const input = $('name');
-    let audio;
-
-    function draw() {
-      $('art').innerHTML = art(input.value);
-      $('open').href = '/api/art?name=' + encodeURIComponent(clean(input.value));
-    }
-
-    $('play').onclick = () => {
-      audio ??= new AudioContext();
-      audio.resume();
-      notes(input.value).forEach((freq, i) => {
-        const start = audio.currentTime + i * 0.3;
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.2, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
-        osc.connect(gain).connect(audio.destination);
-        osc.start(start);
-        osc.stop(start + 0.5);
-        const dot = $('art').querySelector('#n' + i);
-        setTimeout(() => dot?.classList.add('on'), i * 300);
-        setTimeout(() => dot?.classList.remove('on'), i * 300 + 280);
-      });
-    };
-
-    $('share').onclick = async () => {
-      const link = location.origin + '/?name=' + encodeURIComponent(clean(input.value));
-      try {
-        await navigator.clipboard.writeText(link);
-        $('share').textContent = 'Copied!';
-      } catch {
-        prompt('Copy this link:', link);
-      }
-    };
-
-    input.value = new URLSearchParams(location.search).get('name') || '';
-    input.oninput = () => { $('share').textContent = 'Copy link'; draw(); };
-    draw();
-  </script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
